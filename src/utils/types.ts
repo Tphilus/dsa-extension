@@ -44,6 +44,16 @@ export interface SubmissionRecord {
   error?: string
 }
 
+export interface SolvedProblem {
+  key: string
+  title: string
+  platform: Platform
+  difficulty: string
+  languages: string[]
+  firstSolvedAt: number
+  lastSolvedAt: number
+}
+
 export interface SubmissionMessage {
   type: 'SUBMISSION_CAPTURED'
   payload: Submission

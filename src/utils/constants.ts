@@ -4,6 +4,11 @@ export const STORAGE_KEYS = {
   BRANCH: 'githubBranch',
   SUBMISSIONS: 'recentSubmissions',
   OFFLINE_QUEUE: 'offlineQueue',
+  // Uncapped stats: one entry per unique problem + every day something was pushed.
+  // The recent-submissions list is capped at 50 and has duplicates, so it can't
+  // be used for totals or streaks.
+  SOLVED: 'solvedProblems',
+  ACTIVITY_DAYS: 'activityDays',
 } as const
 
 export const DEFAULT_BRANCH = 'main'

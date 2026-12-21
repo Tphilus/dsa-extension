@@ -25,7 +25,8 @@ import {
   Cell,
   Legend,
 } from 'recharts'
-import { useSettings, useSubmissions, useSaveToken, useSaveSettings } from '../hooks/useStorage'
+import { useSettings, useSubmissions, useStats, useSaveToken, useSaveSettings } from '../hooks/useStorage'
+import { dayKey } from '../utils/storage'
 import { useGithubRepos, useGithubBranches, useCreateRepo, useVerifyAccess } from '../hooks/useGithub'
 import { getLangIcon, normalizeLanguage } from '../utils/helpers'
 import { AuthCard } from '../components/AuthCard'
@@ -36,6 +37,7 @@ import logo from '../assets/Logo_option_B.png'
 export default function App() {
   const { data: settings } = useSettings()
   const { data: submissions = [] } = useSubmissions()
+  const { data: stats } = useStats()
 
   const [token, setToken] = useState('')
   const [repo, setRepo] = useState('')
@@ -80,8 +82,10 @@ export default function App() {
     return base.slice(0, 30)
   }, [repos, repoQuery])
 
+  // Counts UNIQUE solved problems (re-solves / re-syncs don't double count),
+  // from uncapped storage rather than the 50-item recent list.
   const analytics = useMemo(() => {
-    const stats = {
+    const result = {
       easy: 0,
       medium: 0,
       hard: 0,
@@ -91,63 +95,47 @@ export default function App() {
       total: 0,
       languages: {} as Record<string, number>
     }
-    for (const sub of submissions) {
-      if (sub.status !== 'pushed') continue
-      stats.total++
+    for (const p of stats?.solved ?? []) {
+      result.total++
 
-      const diff = sub.difficulty?.toLowerCase() || ''
-      if (diff.includes('easy')) stats.easy++
-      else if (diff.includes('medium')) stats.medium++
-      else if (diff.includes('hard')) stats.hard++
+      const diff = p.difficulty?.toLowerCase() || ''
+      if (diff.includes('easy')) result.easy++
+      else if (diff.includes('hard')) result.hard++
+      else result.medium++ // 'medium' and unrated/unknown (same bucket the repo folder uses)
 
-      if (sub.platform === 'leetcode') stats.leetcode++
-      else if (sub.platform === 'hackerrank') stats.hackerrank++
-      else if (sub.platform === 'codeforces') stats.codeforces++
+      if (p.platform === 'leetcode') result.leetcode++
+      else if (p.platform === 'hackerrank') result.hackerrank++
+      else if (p.platform === 'codeforces') result.codeforces++
 
-      const rawLang = sub.language || 'Unknown'
-      const lang = normalizeLanguage(rawLang)
-      stats.languages[lang] = (stats.languages[lang] || 0) + 1
+      const langs = new Set((p.languages.length ? p.languages : ['Unknown']).map(normalizeLanguage))
+      for (const lang of langs) result.languages[lang] = (result.languages[lang] || 0) + 1
     }
-    return stats
-  }, [submissions])
+    return result
+  }, [stats])
 
   const activityStats = useMemo(() => {
     const week = Array(7).fill(false)
-    if (!submissions.length) return { streak: 0, week }
+    const days = new Set(stats?.activityDays ?? [])
+    if (!days.size) return { streak: 0, week }
 
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const activeDays = new Set<string>()
-
-    submissions.forEach(sub => {
-      if (sub.status !== 'pushed') return
-      const d = new Date(sub.timestamp)
-      d.setHours(0, 0, 0, 0)
-      activeDays.add(d.getTime().toString())
-
-      const diffTime = today.getTime() - d.getTime()
-      const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24))
-      if (diffDays >= 0 && diffDays < 7) {
-        week[6 - diffDays] = true
-      }
-    })
-
-    let streak = 0
-    let curr = new Date(today)
-    if (!activeDays.has(curr.getTime().toString())) {
-      curr.setDate(curr.getDate() - 1)
-      if (!activeDays.has(curr.getTime().toString())) {
-        return { streak: 0, week }
-      }
+    const cursor = new Date()
+    for (let i = 6; i >= 0; i--) {
+      week[i] = days.has(dayKey(cursor.getTime()))
+      cursor.setDate(cursor.getDate() - 1)
     }
 
-    while (activeDays.has(curr.getTime().toString())) {
+    // Streak counts back from today; if nothing yet today, from yesterday
+    // (the streak is still alive until today ends).
+    let streak = 0
+    const curr = new Date()
+    if (!days.has(dayKey(curr.getTime()))) curr.setDate(curr.getDate() - 1)
+    while (days.has(dayKey(curr.getTime()))) {
       streak++
       curr.setDate(curr.getDate() - 1)
     }
 
     return { streak, week }
-  }, [submissions])
+  }, [stats])
 
 
 
