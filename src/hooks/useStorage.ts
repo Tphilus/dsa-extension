@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getSettings, saveSettings, saveToken, getRecentSubmissions, onStorageChanged } from '../utils/storage'
+import { getSettings, saveSettings, saveToken, getRecentSubmissions, getSolvedProblems, getActivityDays, onStorageChanged } from '../utils/storage'
 import { STORAGE_KEYS } from '../utils/constants'
 import { useEffect } from 'react'
 
@@ -37,6 +37,26 @@ export function useSubmissions() {
     const unsubscribe = onStorageChanged((changes, area) => {
       if (area === 'local' && changes[STORAGE_KEYS.SUBMISSIONS]) {
         queryClient.setQueryData(['storage', 'submissions'], changes[STORAGE_KEYS.SUBMISSIONS].newValue || [])
+      }
+    })
+    return unsubscribe
+  }, [queryClient])
+
+  return query
+}
+
+export function useStats() {
+  const queryClient = useQueryClient()
+
+  const query = useQuery({
+    queryKey: ['storage', 'stats'],
+    queryFn: async () => ({ solved: await getSolvedProblems(), activityDays: await getActivityDays() }),
+  })
+
+  useEffect(() => {
+    const unsubscribe = onStorageChanged((changes, area) => {
+      if (area === 'local' && (changes[STORAGE_KEYS.SOLVED] || changes[STORAGE_KEYS.ACTIVITY_DAYS])) {
+        queryClient.invalidateQueries({ queryKey: ['storage', 'stats'] })
       }
     })
     return unsubscribe

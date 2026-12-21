@@ -258,6 +258,7 @@ function buildReadme(
     '',
     `- **Time:** ${estimate.time}`,
     `- **Space:** ${estimate.space}`,
+    ...(estimate.note ? [`- _${estimate.note}_`] : []),
     '',
     `> _Estimated from a static scan of loop nesting and allocation patterns, not true algorithmic analysis._`
   )
