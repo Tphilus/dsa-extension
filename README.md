@@ -1,6 +1,6 @@
 <div align="center">
   <img src="src/assets/Logo_option_B.png" alt="DSA AutoPush Logo" width="150" />
-  <h1>🚀 DSA AutoPush Extension</h1>
+  <h1>DSA AutoPush Extension</h1>
   <p><strong>A sleek Chrome extension that automatically synchronizes your competitive programming solutions to GitHub.</strong></p>
 
   <p>
@@ -48,7 +48,7 @@ Solve problems like you normally would. When your submission gets an **"Accepted
 
 ---
 
-## ✨ Features
+## Features
 
 - **Multi-Platform Support:** Works flawlessly with LeetCode, Codeforces, and HackerRank right out of the box.
 - **Zero Manual Effort:** Just click "Submit". If it passes, the extension handles the rest without interrupting your focus.
@@ -87,7 +87,7 @@ This project is built with modern, developer-friendly web technologies. We chose
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 Since this is an open-source project, you can load it directly into your browser by following these steps:
 
